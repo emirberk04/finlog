@@ -27,8 +27,8 @@ def handle_transaction_event(event: dict) -> dict | None:
             msg = f"{tx.type} of {tx.amount} completed, new balance {tx.account.balance}"
         else:
             msg = f"{tx.type} of {tx.amount} rejected: {tx.reject_reason}"
-        return {"transaction_id": tx.id, "event": tx.status, "message": msg,
-                "source": "processor"}
+        return {"transaction_id": tx.id, "user_id": tx.account.user_id, "event": tx.status,
+                "message": msg, "source": "processor"}
 
 
 def handle_log_event(event: dict) -> bool:

@@ -7,91 +7,223 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>FinLog</h1>
-    <span class="sub">Financial Transaction Logging Service</span>
-    <span id="health" class="health">checking...</span>
+
+<!-- ============ public pages ============ -->
+<div id="public" hidden>
+  <header class="pub-head">
+    <a href="#/" class="brand"><span class="brand-mark" aria-hidden="true"></span>FinLog</a>
+    <nav>
+      <a href="#/login">Log in</a>
+      <a href="#/register" class="btn small">Sign up</a>
+    </nav>
   </header>
 
-  <main>
-    <section class="left">
-      <div class="box">
-        <h2>Account</h2>
-        <select id="accountSelect"></select>
-        <p id="accountInfo" class="info"></p>
-        <details>
-          <summary>New account</summary>
-          <form id="accountForm">
-            <label>Owner name <input name="owner_name" required></label>
-            <label>Currency
-              <select name="currency"><option>TRY</option><option>USD</option><option>EUR</option></select>
-            </label>
-            <label>Opening balance <input name="opening_balance" type="number" step="0.01" value="0"></label>
-            <button type="submit">Create account</button>
-          </form>
-        </details>
+  <!-- landing -->
+  <main id="page-landing" class="landing" hidden>
+    <section class="hero">
+      <div class="hero-text">
+        <h1>Keep track of every lira you spend.</h1>
+        <p class="lead">FinLog is a small money journal. Write down what comes in and what goes out, and see where your money went at the end of the month.</p>
+        <div class="hero-actions">
+          <a href="#/register" class="btn">Create an account</a>
+          <a href="#/login" class="btn ghost">I already have one</a>
+        </div>
       </div>
-
-      <div class="box">
-        <h2>New transaction</h2>
-        <form id="txForm">
-          <label>Type
-            <select name="type">
-              <option>DEPOSIT</option><option>WITHDRAWAL</option><option>PAYMENT</option>
-            </select>
-          </label>
-          <label>Amount <input name="amount" type="number" step="0.01" placeholder="0.00"></label>
-          <label>Category
-            <select name="category">
-              <option>salary</option><option>food</option><option>rent</option><option>bills</option>
-              <option>transport</option><option>shopping</option><option>education</option><option>other</option>
-            </select>
-          </label>
-          <label>Description <input name="description" maxlength="200"></label>
-          <button type="submit">Send</button>
-        </form>
-        <p id="txMsg" class="msg"></p>
-      </div>
-
-      <div class="box">
-        <h2>Summary</h2>
-        <table class="small" id="summary"></table>
+      <div class="hero-ledger" aria-hidden="true">
+        <div class="ledger-title">November</div>
+        <div class="lrow"><span>01 Nov</span><span>Part-time job</span><span class="in">+4,500.00</span><span></span></div>
+        <div class="lrow"><span>02 Nov</span><span>Dorm rent</span><span></span><span class="out">−3,200.00</span></div>
+        <div class="lrow"><span>05 Nov</span><span>Groceries</span><span></span><span class="out">−185.40</span></div>
+        <div class="lrow"><span>08 Nov</span><span>Ankarakart top-up</span><span></span><span class="out">−67.50</span></div>
+        <div class="lrow"><span>12 Nov</span><span>New laptop</span><span></span><span class="out rejected">−5,000.00</span></div>
+        <div class="lrow total"><span></span><span>Left this month</span><span class="in">1,047.10</span><span></span></div>
+        <div class="ledger-note">The laptop was rejected: not enough balance.</div>
       </div>
     </section>
 
-    <section class="right">
-      <div class="box">
-        <h2>Transactions</h2>
-        <form id="filterForm" class="filters">
-          <select name="type"><option value="">all types</option><option>DEPOSIT</option><option>WITHDRAWAL</option><option>PAYMENT</option></select>
-          <select name="status"><option value="">all status</option><option>PENDING</option><option>COMPLETED</option><option>REJECTED</option><option>FAILED</option></select>
-          <input name="min_amount" type="number" placeholder="min amount">
-          <input name="max_amount" type="number" placeholder="max amount">
-          <input name="date_from" type="date" title="from">
-          <input name="date_to" type="date" title="to">
-          <button type="submit">Filter</button>
-          <button type="button" id="clearFilter" class="plain">Clear</button>
-        </form>
-        <p id="filterMsg" class="msg"></p>
-        <table id="txTable">
-          <thead><tr><th>#</th><th>Date</th><th>Type</th><th>Category</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <p id="txCount" class="info"></p>
-      </div>
-
-      <div class="box" id="logBox" hidden>
-        <h2>Log of transaction <span id="logTxId"></span></h2>
-        <ul id="logList"></ul>
-      </div>
-
-      <div class="box">
-        <h2>Kafka activity <span class="info">(last messages, updates every 2 s)</span></h2>
-        <ul id="activity" class="activity"></ul>
-      </div>
+    <section class="how">
+      <h2>What happens when you add a transaction</h2>
+      <ol class="steps">
+        <li><strong>It is saved right away</strong>The transaction is stored as pending and you can keep working.</li>
+        <li><strong>It is checked in the background</strong>A worker reads it from Kafka, checks your balance and completes or rejects it.</li>
+        <li><strong>Every step is logged</strong>You can open any transaction and see when it was created and what happened to it.</li>
+      </ol>
     </section>
+    <footer class="pub-foot">SENG315 Homework II, Group 7: Ela Soydan, Nourıa Mahamoud Osman, Emir Berk Alan</footer>
   </main>
 
-  <script src="app.js"></script>
+  <!-- login / register -->
+  <main id="page-auth" class="auth" hidden>
+    <form id="authForm" class="auth-card" novalidate>
+      <h1 id="authTitle">Log in</h1>
+      <p id="authSub" class="muted"></p>
+      <label id="nameField">Full name
+        <input name="full_name" autocomplete="name">
+        <small class="field-error" data-for="full_name"></small>
+      </label>
+      <label>E-mail
+        <input name="email" type="email" autocomplete="email" required>
+        <small class="field-error" data-for="email"></small>
+      </label>
+      <label>Password
+        <input name="password" type="password" autocomplete="current-password" required>
+        <small class="field-error" data-for="password"></small>
+      </label>
+      <p id="authError" class="form-error" role="alert"></p>
+      <button type="submit" class="btn full" id="authBtn">Log in</button>
+      <p class="switch" id="authSwitch"></p>
+    </form>
+  </main>
+</div>
+
+<!-- ============ app (after login) ============ -->
+<div id="app" class="shell" hidden>
+  <aside class="side">
+    <a href="#/overview" class="brand"><span class="brand-mark" aria-hidden="true"></span>FinLog</a>
+    <nav class="side-nav">
+      <a href="#/overview" data-page="overview">Overview</a>
+      <a href="#/transactions" data-page="transactions">Transactions</a>
+      <a href="#/reports" data-page="reports">Reports</a>
+      <a href="#/activity" data-page="activity">Kafka activity</a>
+    </nav>
+    <div class="side-foot">
+      <div id="whoName" class="who"></div>
+      <div id="whoEmail" class="muted small-text"></div>
+      <button id="logoutBtn" class="link-btn">Log out</button>
+      <div id="health" class="health"></div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <!-- overview -->
+    <section id="page-overview" hidden>
+      <div class="page-head">
+        <h1 id="hello">Overview</h1>
+        <button class="btn ghost" id="newAccountBtn">New account</button>
+      </div>
+
+      <div id="accounts" class="accounts"></div>
+
+      <div class="two-col">
+        <div class="panel">
+          <h2>Add a transaction</h2>
+          <form id="txForm" class="tx-form" novalidate>
+            <div class="type-switch" role="radiogroup" aria-label="Type">
+              <label><input type="radio" name="type" value="DEPOSIT" checked><span>Money in</span></label>
+              <label><input type="radio" name="type" value="PAYMENT"><span>Payment</span></label>
+              <label><input type="radio" name="type" value="WITHDRAWAL"><span>Cash out</span></label>
+            </div>
+            <label>Account <select name="account_id" id="txAccount"></select></label>
+            <div class="row2">
+              <label>Amount <input name="amount" inputmode="decimal" placeholder="0.00">
+                <small class="field-error" data-for="amount"></small></label>
+              <label>Category
+                <select name="category">
+                  <option value="salary">Salary</option><option value="food">Food</option>
+                  <option value="rent">Rent</option><option value="bills">Bills</option>
+                  <option value="transport">Transport</option><option value="shopping">Shopping</option>
+                  <option value="education">Education</option><option value="other" selected>Other</option>
+                </select></label>
+            </div>
+            <label>Description <input name="description" maxlength="200" placeholder="What was it for?"></label>
+            <p id="txError" class="form-error" role="alert"></p>
+            <button type="submit" class="btn">Save transaction</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>Last transaction</h2>
+          <div id="tracker" class="tracker"><p class="muted">Your last transaction will show up here, with each step it goes through.</p></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Recent</h2><a href="#/transactions">See all</a></div>
+        <div id="recent"></div>
+      </div>
+    </section>
+
+    <!-- transactions -->
+    <section id="page-transactions" hidden>
+      <div class="page-head"><h1>Transactions</h1></div>
+      <form id="filterForm" class="filters">
+        <label>Account <select name="account_id" id="fAccount"><option value="">All accounts</option></select></label>
+        <label>Type <select name="type"><option value="">All</option><option value="DEPOSIT">Money in</option><option value="PAYMENT">Payment</option><option value="WITHDRAWAL">Cash out</option></select></label>
+        <label>Status <select name="status"><option value="">All</option><option>COMPLETED</option><option>PENDING</option><option>REJECTED</option><option>FAILED</option></select></label>
+        <label>Category <select name="category"><option value="">All</option><option>salary</option><option>food</option><option>rent</option><option>bills</option><option>transport</option><option>shopping</option><option>education</option><option>other</option></select></label>
+        <label>Min amount <input name="min_amount" inputmode="decimal"></label>
+        <label>Max amount <input name="max_amount" inputmode="decimal"></label>
+        <label>From <input name="date_from" type="date"></label>
+        <label>To <input name="date_to" type="date"></label>
+        <div class="filter-actions">
+          <button class="btn small" type="submit">Apply</button>
+          <button class="btn small ghost" type="reset" id="clearFilters">Clear</button>
+        </div>
+      </form>
+      <p id="filterError" class="form-error" role="alert"></p>
+      <div class="panel flush">
+        <table class="ledger">
+          <thead><tr><th>Date</th><th>Account</th><th>Details</th><th class="num">In</th><th class="num">Out</th><th>Status</th></tr></thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span id="pageInfo" class="muted"></span>
+        <button class="btn small ghost" id="prevPage">Previous</button>
+        <button class="btn small ghost" id="nextPage">Next</button>
+      </div>
+    </section>
+
+    <!-- reports -->
+    <section id="page-reports" hidden>
+      <div class="page-head"><h1>Reports</h1></div>
+      <form id="reportForm" class="filters">
+        <label>Account <select name="account_id" id="rAccount"><option value="">All accounts</option></select></label>
+        <label>From <input name="date_from" type="date"></label>
+        <label>To <input name="date_to" type="date"></label>
+        <div class="filter-actions"><button class="btn small" type="submit">Show</button></div>
+      </form>
+      <p id="reportError" class="form-error" role="alert"></p>
+      <div id="reportTotals" class="totals"></div>
+      <div class="two-col">
+        <div class="panel"><h2>Where the money went</h2><div id="catBars"></div></div>
+        <div class="panel"><h2>Transactions by status</h2><div id="statusList"></div></div>
+      </div>
+    </section>
+
+    <!-- kafka activity -->
+    <section id="page-activity" hidden>
+      <div class="page-head"><h1>Kafka activity</h1></div>
+      <p class="muted intro">Messages that your transactions sent through Kafka. <b>transaction-events</b> carries new transactions to the processor, <b>transaction-logs</b> carries the result to the log writer. The list updates every 2 seconds.</p>
+      <div class="panel flush"><ul id="activity" class="activity"></ul></div>
+    </section>
+  </main>
+</div>
+
+<!-- new account dialog -->
+<dialog id="accountDialog">
+  <form id="accountForm" method="dialog" novalidate>
+    <h2>New account</h2>
+    <label>Name <input name="name" placeholder="Main account, Savings..."><small class="field-error" data-for="name"></small></label>
+    <div class="row2">
+      <label>Currency <select name="currency"><option>TRY</option><option>USD</option><option>EUR</option></select></label>
+      <label>Opening balance <input name="opening_balance" inputmode="decimal" value="0"><small class="field-error" data-for="opening_balance"></small></label>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn ghost" id="cancelAccount">Cancel</button>
+      <button type="submit" class="btn">Create account</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- transaction detail drawer -->
+<dialog id="txDialog" class="drawer">
+  <div class="drawer-head"><h2 id="txTitle">Transaction</h2><button class="link-btn" id="closeTx">Close</button></div>
+  <div id="txDetail"></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="app.js"></script>
 </body>
 </html>

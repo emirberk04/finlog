@@ -9,6 +9,11 @@ class Settings(BaseSettings):
     # --- data layer ---
     database_url: str = "sqlite:///./finlog.db"
 
+    # --- login ---
+    # used to sign the login tokens, set a long random value on Render
+    secret_key: str = "dev-secret-change-me"
+    token_hours: int = 12
+
     # --- messaging layer ---
     kafka_bootstrap_servers: str = "localhost:9092"
     # PLAINTEXT for local docker, SSL (client certificate) or SASL_SSL for Aiven

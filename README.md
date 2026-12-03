@@ -8,7 +8,7 @@ and processed in the background; the result is logged through a second Kafka top
 
 | Layer | Technology | Folder | Owner |
 |---|---|---|---|
-| API | FastAPI (REST) | `app/api/`, `app/main.py`, `ui/` | Emir Berk Alan |
+| API | FastAPI (REST) + JWT login | `app/api/`, `app/main.py`, `ui/` | Emir Berk Alan |
 | Messaging | Apache Kafka (aiokafka) | `app/messaging/` | Nourıa Mahamoud Osman |
 | Data | SQLAlchemy ORM + PostgreSQL (SQLite locally) | `app/data/` | Ela Soydan |
 
@@ -51,8 +51,13 @@ The tests use SQLite and a fake broker (`tests/conftest.py`), so they run withou
 
 ## Endpoints
 
+All endpoints except register, login and /health need the header `Authorization: Bearer <token>`.
+
 | Method | Path | What it does |
 |---|---|---|
+| POST | /api/auth/register | sign up, returns a token |
+| POST | /api/auth/login | log in, returns a token |
+| GET | /api/auth/me | the logged-in user |
 | POST | /api/accounts | create account |
 | GET | /api/accounts, /api/accounts/{id} | list / get accounts |
 | POST | /api/transactions | new transaction (202, processed by Kafka consumer) |
@@ -60,7 +65,7 @@ The tests use SQLite and a fake broker (`tests/conftest.py`), so they run withou
 | GET | /api/transactions/{id} | one transaction |
 | GET | /api/transactions/{id}/logs | log history of a transaction |
 | GET | /api/reports/summary | totals, counts by status, spending by category |
-| GET | /api/messaging/activity | last Kafka messages (for the demo) |
+| GET | /api/messaging/activity | last Kafka messages of my transactions (for the demo) |
 | GET | /health | API, database and Kafka status |
 
 Postman collection: `docs/FinLog.postman_collection.json`

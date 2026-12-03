@@ -16,7 +16,7 @@ log = logging.getLogger("finlog.kafka")
 producer: AIOKafkaProducer | None = None
 
 # last messages that went in/out, only to show the flow in the UI demo
-recent_activity: deque = deque(maxlen=40)
+recent_activity: deque = deque(maxlen=300)
 
 
 class KafkaUnavailable(Exception):
@@ -71,7 +71,11 @@ async def start_producer():
         key_serializer=lambda k: str(k).encode("utf-8"),
         acks="all",  # wait until the broker really stored the message
     )
-    await p.start()
+    try:
+        await p.start()
+    except Exception:
+        await p.stop()
+        raise
     producer = p
     log.info("Kafka producer connected to %s", settings.kafka_bootstrap_servers)
 
@@ -84,6 +88,12 @@ async def stop_producer():
 
 
 async def publish(topic: str, value: dict, key=None):
+    if producer is None and settings.kafka_enabled:
+        # Kafka was down when the app started, try to connect again now
+        try:
+            await start_producer()
+        except Exception as e:
+            log.error("Kafka still not reachable: %s", e)
     if producer is None:
         raise KafkaUnavailable("Kafka producer is not connected")
     try:

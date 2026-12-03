@@ -1,5 +1,7 @@
 # Data layer - database connection (SQLAlchemy engine + session)
-from sqlalchemy import create_engine
+import logging
+
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import settings, fix_db_url
@@ -23,6 +25,15 @@ class Base(DeclarativeBase):
 def init_db():
     # create the tables if they are not there yet
     from app.data import models  # noqa: F401  (import so the models are registered)
+
+    # The first version had no users table. If we find that old schema we drop
+    # the old tables once (they only had test data) and create the new ones.
+    insp = inspect(engine)
+    if insp.has_table("accounts") and "user_id" not in [c["name"] for c in insp.get_columns("accounts")]:
+        logging.getLogger("finlog.db").warning("old database schema found, recreating tables")
+        with engine.begin() as conn:
+            for t in ("transaction_logs", "transactions", "accounts"):
+                conn.execute(text(f"DROP TABLE IF EXISTS {t}"))
     Base.metadata.create_all(bind=engine)
 
 

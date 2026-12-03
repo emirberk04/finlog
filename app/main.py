@@ -21,18 +21,30 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname
 log = logging.getLogger("finlog")
 
 
+async def init_db_with_retry():
+    # free database plans can be asleep when the app starts,
+    # so we keep trying instead of crashing the whole service
+    while True:
+        try:
+            await asyncio.to_thread(init_db)
+            log.info("database ready")
+            return
+        except Exception as e:
+            log.error("database not reachable (%s), trying again in 10 s", e.__class__.__name__)
+            await asyncio.sleep(10)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
-    tasks = []
+    tasks = [asyncio.create_task(init_db_with_retry())]
     if settings.kafka_enabled:
         try:
             await kafka_client.start_producer()
         except Exception as e:
             # the API still starts, POST /transactions will answer 503
             log.error("could not connect to Kafka: %s", e)
-        tasks = [asyncio.create_task(consumer.run_processor()),
-                 asyncio.create_task(consumer.run_log_writer())]
+        tasks += [asyncio.create_task(consumer.run_processor()),
+                  asyncio.create_task(consumer.run_log_writer())]
     yield
     for t in tasks:
         t.cancel()

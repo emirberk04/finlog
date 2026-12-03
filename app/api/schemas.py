@@ -1,4 +1,5 @@
 # API layer - request / response models (Pydantic does the input validation)
+import re
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
@@ -34,17 +35,58 @@ CATEGORIES = ["salary", "food", "rent", "bills", "transport", "shopping", "educa
 CURRENCIES = ["TRY", "USD", "EUR"]
 
 
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$")
+
+
+class RegisterIn(BaseModel):
+    full_name: str = Field(min_length=2, max_length=80, examples=["Ela Soydan"])
+    email: str = Field(max_length=120, examples=["ela@example.com"])
+    password: str = Field(min_length=6, max_length=72)
+
+    @field_validator("full_name")
+    @classmethod
+    def name_not_blank(cls, v: str):
+        if len(v.strip()) < 2:
+            raise ValueError("full name is too short")
+        return v.strip()
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, v: str):
+        v = v.strip().lower()
+        if not EMAIL_RE.match(v):
+            raise ValueError("not a valid e-mail address")
+        return v
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    full_name: str
+    email: str
+
+
+class TokenOut(BaseModel):
+    token: str
+    user: UserOut
+
+
 class AccountCreate(BaseModel):
-    owner_name: str = Field(min_length=2, max_length=80, examples=["Ela Soydan"])
+    name: str = Field(min_length=2, max_length=60, examples=["Main account"])
     currency: str = Field(default="TRY", examples=["TRY"])
     opening_balance: Decimal = Field(default=Decimal("0"), ge=0, le=10_000_000, decimal_places=2)
 
-    @field_validator("owner_name")
+    @field_validator("name")
     @classmethod
     def name_not_blank(cls, v: str):
-        if not v.strip():
-            raise ValueError("owner_name can not be empty")
-        return v
+        if len(v.strip()) < 2:
+            raise ValueError("account name is too short")
+        return v.strip()
 
     @field_validator("currency")
     @classmethod
@@ -58,7 +100,7 @@ class AccountCreate(BaseModel):
 class AccountOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
-    owner_name: str
+    name: str
     currency: str
     balance: Decimal
     created_at: UtcDatetime

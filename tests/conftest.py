@@ -34,6 +34,8 @@ class FakeBroker:
         if self.down:
             raise kafka_client.KafkaUnavailable("broker is down (test)")
         self.messages.append((topic, key, value))
+        kafka_client.remember("sent", topic, value)
+        kafka_client.remember("received", topic, value)
         if topic == "transaction-events":
             log_msg = consumer.handle_transaction_event(value)
             if log_msg:
@@ -56,3 +58,24 @@ def broker(monkeypatch):
 def client():
     with TestClient(app) as c:
         yield c
+
+
+def register(client, email="emir@example.com", name="Emir Berk Alan", password="secret123"):
+    r = client.post("/api/auth/register", json={"full_name": name, "email": email, "password": password})
+    assert r.status_code == 201, r.text
+    return {"Authorization": f"Bearer {r.json()['token']}"}
+
+
+@pytest.fixture
+def auth(client):
+    """headers of a logged-in user"""
+    return register(client)
+
+
+@pytest.fixture
+def user_id():
+    # helper for data layer tests: makes a user directly in the database
+    from app.data import repository
+    from app.data.database import SessionLocal
+    with SessionLocal() as db:
+        return repository.create_user(db, "Test User", "test@example.com", "x").id

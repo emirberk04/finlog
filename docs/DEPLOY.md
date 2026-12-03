@@ -18,7 +18,9 @@
    (starts with `postgres://`).
 
 Note: free Aiven services are turned off after a long time without use.
-Before the presentation open the console and check that both are *Running*.
+Before the presentation open the console and check that both are *Running*
+(press *Power on* if needed). The app does not crash when the database is
+asleep: it keeps trying every 10 seconds and /health shows "database: down".
 
 ## 2. Check locally
 
@@ -40,7 +42,8 @@ uvicorn app.main:app
    - Instance type: Free
 3. Environment variables:
    `DATABASE_URL`, `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL=SSL`,
-   `KAFKA_CA_CERT`, `KAFKA_CLIENT_CERT`, `KAFKA_CLIENT_KEY` (paste whole file text).
+   `KAFKA_CA_CERT`, `KAFKA_CLIENT_CERT`, `KAFKA_CLIENT_KEY` (paste whole file text),
+   `SECRET_KEY` (any long random text, signs the login tokens), `PYTHON_VERSION=3.12.8`.
 4. After deploy open `https://<name>.onrender.com/health`, it should show
    `"kafka": "ok"` and `"database": "ok"`.
 

@@ -1,30 +1,53 @@
 # Data layer - all database reads/writes go through these functions,
 # so the API and the Kafka consumer never write SQL themselves.
+# Every read that comes from the API gets the user_id, so a user only sees his own data.
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.data.models import Account, Transaction, TransactionLog, now_utc
+from app.data.models import Account, Transaction, TransactionLog, User, now_utc
+
+
+# ---------- users ----------
+
+def create_user(db: Session, full_name: str, email: str, password_hash: str) -> User:
+    user = User(full_name=full_name.strip(), email=email.lower().strip(), password_hash=password_hash)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+def get_user(db: Session, user_id: int) -> User | None:
+    return db.get(User, user_id)
+
+
+def get_user_by_email(db: Session, email: str) -> User | None:
+    return db.scalar(select(User).where(User.email == email.lower().strip()))
 
 
 # ---------- accounts ----------
 
-def create_account(db: Session, owner_name: str, currency: str, opening_balance: Decimal) -> Account:
-    acc = Account(owner_name=owner_name.strip(), currency=currency, balance=opening_balance)
+def create_account(db: Session, user_id: int, name: str, currency: str, opening_balance: Decimal) -> Account:
+    acc = Account(user_id=user_id, name=name.strip(), currency=currency, balance=opening_balance)
     db.add(acc)
     db.commit()
     db.refresh(acc)
     return acc
 
 
-def get_account(db: Session, account_id: int) -> Account | None:
-    return db.get(Account, account_id)
+def get_account(db: Session, account_id: int, user_id: int) -> Account | None:
+    # an account of another user is treated as "not found"
+    acc = db.get(Account, account_id)
+    if acc is None or acc.user_id != user_id:
+        return None
+    return acc
 
 
-def list_accounts(db: Session) -> list[Account]:
-    return list(db.scalars(select(Account).order_by(Account.id)))
+def list_accounts(db: Session, user_id: int) -> list[Account]:
+    return list(db.scalars(select(Account).where(Account.user_id == user_id).order_by(Account.id)))
 
 
 # ---------- transactions ----------
@@ -42,18 +65,26 @@ def create_transaction(db: Session, account_id: int, type_: str, amount: Decimal
     return tx
 
 
-def get_transaction(db: Session, tx_id: int) -> Transaction | None:
-    return db.get(Transaction, tx_id)
+def get_transaction(db: Session, tx_id: int, user_id: int) -> Transaction | None:
+    tx = db.get(Transaction, tx_id)
+    if tx is None or tx.account.user_id != user_id:
+        return None
+    return tx
 
 
 def _day_start(d: date) -> datetime:
     return datetime.combine(d, time.min, tzinfo=timezone.utc)
 
 
-def list_transactions(db: Session, account_id=None, type_=None, status=None, category=None,
+def _user_transactions(user_id: int):
+    # all transactions that belong to accounts of this user
+    return select(Transaction).join(Account).where(Account.user_id == user_id)
+
+
+def list_transactions(db: Session, user_id: int, account_id=None, type_=None, status=None, category=None,
                       min_amount=None, max_amount=None, date_from=None, date_to=None,
                       limit=50, offset=0) -> tuple[list[Transaction], int]:
-    q = select(Transaction)
+    q = _user_transactions(user_id)
     if account_id is not None:
         q = q.where(Transaction.account_id == account_id)
     if type_:
@@ -127,8 +158,8 @@ def get_logs(db: Session, tx_id: int) -> list[TransactionLog]:
 
 # ---------- report ----------
 
-def summary(db: Session, account_id=None, date_from=None, date_to=None) -> dict:
-    base = select(Transaction)
+def summary(db: Session, user_id: int, account_id=None, date_from=None, date_to=None) -> dict:
+    base = _user_transactions(user_id)
     if account_id is not None:
         base = base.where(Transaction.account_id == account_id)
     if date_from:

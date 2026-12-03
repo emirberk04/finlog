@@ -7,11 +7,167 @@
     {
       "key": "baseUrl",
       "value": "http://localhost:8000"
+    },
+    {
+      "key": "token",
+      "value": ""
     }
   ],
   "item": [
     {
-      "name": "Accounts",
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Emir Berk Alan\",\n  \"email\": \"emir@example.com\",\n  \"password\": \"secret123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.token) pm.collectionVariables.set('token', d.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login (saves token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"emir@example.com\",\n  \"password\": \"secret123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.token) pm.collectionVariables.set('token', d.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Wrong password (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"emir@example.com\",\n  \"password\": \"wrong\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Accounts",
       "item": [
         {
           "name": "Create account",
@@ -33,15 +189,24 @@
                 "accounts"
               ]
             },
-            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"owner_name\": \"Ela Soydan\",\n  \"currency\": \"TRY\",\n  \"opening_balance\": 500\n}"
+              "raw": "{\n  \"name\": \"Main account\",\n  \"currency\": \"TRY\",\n  \"opening_balance\": 500\n}"
             }
           }
         },
         {
-          "name": "List accounts",
+          "name": "List my accounts",
           "request": {
             "method": "GET",
             "header": [
@@ -60,7 +225,16 @@
                 "accounts"
               ]
             },
-            "description": ""
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         {
@@ -84,13 +258,22 @@
                 "1"
               ]
             },
-            "description": ""
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         }
       ]
     },
     {
-      "name": "Transactions",
+      "name": "3. Transactions",
       "item": [
         {
           "name": "Deposit",
@@ -112,10 +295,19 @@
                 "transactions"
               ]
             },
-            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"account_id\": 1,\n  \"type\": \"DEPOSIT\",\n  \"amount\": 1500,\n  \"category\": \"salary\",\n  \"description\": \"part-time job\"\n}"
+              "raw": "{\n  \"account_id\": 1,\n  \"type\": \"DEPOSIT\",\n  \"amount\": 1500,\n  \"category\": \"salary\",\n  \"description\": \"Part-time job\"\n}"
             }
           }
         },
@@ -139,15 +331,24 @@
                 "transactions"
               ]
             },
-            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"account_id\": 1,\n  \"type\": \"PAYMENT\",\n  \"amount\": 250.75,\n  \"category\": \"food\",\n  \"description\": \"groceries\"\n}"
+              "raw": "{\n  \"account_id\": 1,\n  \"type\": \"PAYMENT\",\n  \"amount\": 250.75,\n  \"category\": \"food\",\n  \"description\": \"Groceries\"\n}"
             }
           }
         },
         {
-          "name": "Withdrawal too big (gets REJECTED)",
+          "name": "Withdrawal too big (REJECTED)",
           "request": {
             "method": "POST",
             "header": [
@@ -166,7 +367,16 @@
                 "transactions"
               ]
             },
-            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"account_id\": 1,\n  \"type\": \"WITHDRAWAL\",\n  \"amount\": 99999,\n  \"category\": \"other\"\n}"
@@ -194,7 +404,16 @@
                 "1"
               ]
             },
-            "description": ""
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         {
@@ -219,7 +438,16 @@
                 "logs"
               ]
             },
-            "description": ""
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         {
@@ -233,7 +461,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/transactions?account_id=1&type=PAYMENT&min_amount=100",
+              "raw": "{{baseUrl}}/api/transactions?type=PAYMENT&min_amount=100",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -242,10 +470,6 @@
                 "transactions"
               ],
               "query": [
-                {
-                  "key": "account_id",
-                  "value": "1"
-                },
                 {
                   "key": "type",
                   "value": "PAYMENT"
@@ -256,7 +480,16 @@
                 }
               ]
             },
-            "description": ""
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         },
         {
@@ -289,16 +522,25 @@
                 }
               ]
             },
-            "description": ""
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         }
       ]
     },
     {
-      "name": "Report",
+      "name": "4. Report",
       "item": [
         {
-          "name": "Summary for account 1",
+          "name": "Summary",
           "request": {
             "method": "GET",
             "header": [
@@ -308,7 +550,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/reports/summary?account_id=1",
+              "raw": "{{baseUrl}}/api/reports/summary",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -316,22 +558,50 @@
                 "api",
                 "reports",
                 "summary"
-              ],
-              "query": [
-                {
-                  "key": "account_id",
-                  "value": "1"
-                }
               ]
             },
-            "description": ""
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         }
       ]
     },
     {
-      "name": "Errors",
+      "name": "5. Errors",
       "item": [
+        {
+          "name": "No token (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
         {
           "name": "Negative amount (422)",
           "request": {
@@ -352,7 +622,16 @@
                 "transactions"
               ]
             },
-            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"account_id\": 1,\n  \"type\": \"DEPOSIT\",\n  \"amount\": -50\n}"
@@ -379,7 +658,16 @@
                 "transactions"
               ]
             },
-            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"account_id\": 1,\n  \"type\": \"LOAN\",\n  \"amount\": 50\n}"
@@ -387,7 +675,7 @@
           }
         },
         {
-          "name": "Missing account (404)",
+          "name": "Account of someone else / missing (404)",
           "request": {
             "method": "POST",
             "header": [
@@ -406,7 +694,16 @@
                 "transactions"
               ]
             },
-            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"account_id\": 999,\n  \"type\": \"DEPOSIT\",\n  \"amount\": 50\n}"
@@ -443,13 +740,22 @@
                 }
               ]
             },
-            "description": ""
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         }
       ]
     },
     {
-      "name": "Health and Kafka",
+      "name": "6. Health and Kafka",
       "item": [
         {
           "name": "Health",
@@ -470,11 +776,13 @@
                 "health"
               ]
             },
-            "description": ""
+            "auth": {
+              "type": "noauth"
+            }
           }
         },
         {
-          "name": "Kafka activity",
+          "name": "My Kafka activity",
           "request": {
             "method": "GET",
             "header": [
@@ -494,7 +802,16 @@
                 "activity"
               ]
             },
-            "description": ""
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
           }
         }
       ]
