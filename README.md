@@ -26,6 +26,18 @@ UI / Postman --HTTP--> FastAPI --(save PENDING)--> DB
                                    log-writer consumer: save log row to DB
 ```
 
+## Kafka topics and consumer groups
+
+| Topic | Producer | Consumer group | What the consumer does |
+|---|---|---|---|
+| transaction-events | API (key = account id) | finlog-processor | checks balance, sets COMPLETED / REJECTED, sends a log message |
+| transaction-events | API | finlog-alert-watcher | writes a LARGE_AMOUNT log if amount >= `LARGE_AMOUNT_LIMIT` (default 10000) |
+| transaction-logs | processor (key = transaction id) | finlog-log-writer | saves the log message to the database |
+
+Two groups read the same topic, so every event goes to both of them (publish-subscribe).
+A new feature like the alert watcher was added without changing the API.
+Consumers commit the offset only after the message is handled (at-least-once delivery).
+
 ## Run on your computer
 
 ```bash
