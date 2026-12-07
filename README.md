@@ -25,6 +25,20 @@ UI / Postman --HTTP--> FastAPI --(save PENDING)--> DB
                                             |
                                    log-writer consumer: save log row to DB
 ```
+## Database tables
+
+| Table | Main columns | Notes |
+|---|---|---|
+| users | id, full_name, email, password_hash | email is unique, only the hash of the password is saved |
+| accounts | id, user_id, name, currency, balance | balance is Numeric(14,2), can not be negative (check constraint) |
+| transactions | id, account_id, type, amount, category, status, reject_reason | amount must be > 0 (check constraint), status: PENDING / COMPLETED / REJECTED / FAILED |
+| transaction_logs | id, transaction_id, event, message, source | one row for every step of a transaction |
+
+Relations: a user has many accounts, an account has many transactions, a transaction has many logs.
+
+Demo data for the presentation: `python -m scripts.seed_demo`
+(users `ela.demo@example.com` and `emir.demo@example.com`, password `demo1234`)
+
 
 ## Kafka topics and consumer groups
 
