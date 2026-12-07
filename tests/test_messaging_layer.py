@@ -65,3 +65,21 @@ def test_full_event_flow_through_both_topics(client, broker, auth):
     logs = client.get(f"/api/transactions/{tx_id}/logs", headers=auth).json()
     assert [(l["event"], l["source"]) for l in logs] == [("CREATED", "api"), ("COMPLETED", "processor")]
     assert client.get(f"/api/accounts/{acc['id']}", headers=auth).json()["balance"] == "30.00"
+
+
+def test_alert_watcher_logs_large_amount(user_id):
+    _, tx_id = _pending_tx(user_id, "DEPOSIT", "25000")
+    event = {"transaction_id": tx_id, "type": "DEPOSIT", "amount": "25000.00"}
+    assert consumer.handle_large_amount(event) is True
+    with SessionLocal() as db:
+        logs = repository.get_logs(db, tx_id)
+        assert logs[-1].event == "LARGE_AMOUNT"
+        assert logs[-1].source == "alert"
+
+
+def test_alert_watcher_ignores_small_amount(user_id):
+    _, tx_id = _pending_tx(user_id, "DEPOSIT", "50")
+    event = {"transaction_id": tx_id, "type": "DEPOSIT", "amount": "50.00"}
+    assert consumer.handle_large_amount(event) is False
+    with SessionLocal() as db:
+        assert [l.event for l in repository.get_logs(db, tx_id)] == ["CREATED"]
