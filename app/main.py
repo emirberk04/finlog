@@ -44,7 +44,8 @@ async def lifespan(app: FastAPI):
             # the API still starts, POST /transactions will answer 503
             log.error("could not connect to Kafka: %s", e)
         tasks += [asyncio.create_task(consumer.run_processor()),
-                  asyncio.create_task(consumer.run_log_writer())]
+                  asyncio.create_task(consumer.run_log_writer()),
+                  asyncio.create_task(consumer.run_alert_watcher())]
     yield
     for t in tasks:
         t.cancel()
