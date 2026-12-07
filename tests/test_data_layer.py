@@ -101,3 +101,20 @@ def test_filters_and_summary(user_id):
         other = repository.create_user(db, "Other", "other@example.com", "x")
         assert repository.list_transactions(db, other.id)[1] == 0
         assert repository.summary(db, other.id)["count_by_status"] == {}
+
+
+def test_database_does_not_accept_negative_balance(user_id):
+    import pytest
+    from sqlalchemy.exc import IntegrityError
+    with SessionLocal() as db:
+        with pytest.raises(IntegrityError):
+            repository.create_account(db, user_id, "Bad", "TRY", Decimal("-5"))
+
+
+def test_database_does_not_accept_zero_amount(user_id):
+    import pytest
+    from sqlalchemy.exc import IntegrityError
+    with SessionLocal() as db:
+        acc = repository.create_account(db, user_id, "A", "TRY", Decimal("0"))
+        with pytest.raises(IntegrityError):
+            repository.create_transaction(db, acc.id, "DEPOSIT", Decimal("0"), "other", "")
