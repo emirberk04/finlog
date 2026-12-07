@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Numeric, String
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.data.database import Base
@@ -27,6 +27,8 @@ class User(Base):
 
 class Account(Base):
     __tablename__ = "accounts"
+    # the database itself also protects the data, not only the API checks
+    __table_args__ = (CheckConstraint("balance >= 0", name="ck_account_balance_not_negative"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
@@ -41,6 +43,7 @@ class Account(Base):
 
 class Transaction(Base):
     __tablename__ = "transactions"
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_transaction_amount_positive"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), index=True)
