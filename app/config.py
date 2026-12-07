@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     consumer_group: str = "finlog-processor"
     log_consumer_group: str = "finlog-log-writer"
 
+    # third consumer: watches the same events and warns about big transactions
+    alert_consumer_group: str = "finlog-alert-watcher"
+    large_amount_limit: float = 10000
+
     # set to false in tests so the app starts without a broker
     kafka_enabled: bool = True
 

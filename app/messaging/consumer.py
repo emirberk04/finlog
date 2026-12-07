@@ -2,6 +2,7 @@
 #
 #  topic "transaction-events"  -> processor  -> updates balance, sends a log message
 #  topic "transaction-logs"    -> log writer -> saves the log message to the database
+#  topic "transaction-events"  -> alert watcher (own group) -> marks big transactions
 import asyncio
 import json
 import logging
@@ -38,6 +39,20 @@ def handle_log_event(event: dict) -> bool:
         return saved is not None
 
 
+def handle_large_amount(event: dict) -> bool:
+    """Alert watcher: if the amount is over the limit, write a LARGE_AMOUNT log.
+    It reads the same topic as the processor but with its own consumer group,
+    so both of them get every event (publish-subscribe)."""
+    amount = float(event.get("amount", 0))
+    if amount < settings.large_amount_limit:
+        return False
+    with SessionLocal() as db:
+        msg = f"large {event.get('type', 'transaction').lower()}: {event['amount']} " \
+              f"(limit {settings.large_amount_limit:g})"
+        saved = repository.add_log(db, int(event["transaction_id"]), "LARGE_AMOUNT", msg, "alert")
+        return saved is not None
+
+
 async def run_processor():
     async def on_message(value: dict):
         log_msg = await asyncio.to_thread(handle_transaction_event, value)
@@ -52,6 +67,13 @@ async def run_log_writer():
         await asyncio.to_thread(handle_log_event, value)
 
     await _consume_forever(settings.topic_logs, settings.log_consumer_group, on_message)
+
+
+async def run_alert_watcher():
+    async def on_message(value: dict):
+        await asyncio.to_thread(handle_large_amount, value)
+
+    await _consume_forever(settings.topic_transactions, settings.alert_consumer_group, on_message)
 
 
 async def _consume_forever(topic: str, group: str, on_message):
